@@ -7,6 +7,16 @@ ve bu proje [Semantic Versioning](https://semver.org/spec/v2.0.0.html) kullanmak
 
 ## [Unreleased]
 
+### Fixed
+
+- **CI: Verifier E2E ve SoftHSM + Verifier testleri Docker Engine 29'da
+  çalışmıyordu.** Testcontainers 1.20.4, Docker API 1.32 ile bağlanıyordu;
+  Engine 29 en az 1.40 ister. Testcontainers 1.21.4'e yükseltildi (yalnız test
+  bağımlılığı, Java 8 uyumlu).
+- **CI: `Build and Test`, commit saati UTC değilse (örn. `+03:00`) testlere
+  gelmeden duruyordu.** Derleme saati artık `release.yml`'deki gibi UTC'ye
+  çevriliyor.
+
 ## [2.1.0] - 2026-11-11
 
 ### Added
