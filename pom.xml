@@ -491,10 +491,10 @@
             E2E test sınıflarımız ghcr.io/mersel-dss/mersel-dss-verifier-api-java
             imajını ayağa kaldırıp gerçek imza→doğrulama akışını koşar.
 
-            Sürüm notu: 1.20.x serisi Java 8 ile çalışan son ana hat.
-            1.21+ Java 11+ gerektirir; pom'umuz hala java.version=1.8 olduğu
-            için 1.20.4'te kalıyoruz. Yükseltmek isterseniz önce JDK
-            baseline'ını yukarı çekin.
+            Sürüm notu: 1.21.4, Docker Engine 29 ile çalışan ilk 1.x sürümü.
+            Öncekiler Docker API 1.32 ile bağlanır, Engine 29 ise en az 1.40
+            ister ve E2E testleri sessizce atlanır. 1.21.x hala Java 8
+            bytecode'udur; JDK baseline'ı değişmez.
 
             Bu testler @Tag("verifier-e2e") ile etiketli ve varsayılan
             'mvn test' koşusunda Surefire 'excludedGroups' ile dışlanır.
@@ -503,13 +503,13 @@
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>testcontainers</artifactId>
-            <version>1.20.4</version>
+            <version>1.21.4</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>junit-jupiter</artifactId>
-            <version>1.20.4</version>
+            <version>1.21.4</version>
             <scope>test</scope>
         </dependency>
 
