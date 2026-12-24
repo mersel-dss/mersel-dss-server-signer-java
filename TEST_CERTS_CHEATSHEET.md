@@ -42,12 +42,13 @@ cd devops\docker
 ```bash
 cd devops/docker
 
-# Varsayılan (Kurum 1 - RSA)
+# Varsayılan (Kurum 17 - EC384)
 docker-compose up -d
 
-# Script .env.temp oluşturduğu için manuel kullanım:
 # Script kullanmanız önerilir, ancak manuel yapmak isterseniz:
-docker-compose --env-file .env.test.kurum1 up -d  # Kurum 1 (RSA)
+docker-compose --env-file .env.test.kurum17 up -d  # Kurum 17 (EC384)
+docker-compose --env-file .env.test.kurum2 up -d   # Kurum 2 (EC384)
+docker-compose --env-file .env.test.kurum3 up -d   # Kurum 3 (EC384)
 
 # Logları izle
 docker-compose logs -f sign-api
@@ -64,19 +65,19 @@ docker-compose down
 # Kurum 17 - EC384 (default)
 export PFX_PATH=./resources/test-certs/testkurum17_ec384@test.gov.tr_328829.pfx
 export CERTIFICATE_PIN=328829
-export CERTIFICATE_ALIAS=testkurum17
+export CERTIFICATE_ALIAS=1
 mvn spring-boot:run
 
 # Kurum 2 - EC384
 export PFX_PATH=./resources/test-certs/testkurum02_ec384@test.com.tr_825095.pfx
 export CERTIFICATE_PIN=825095
-export CERTIFICATE_ALIAS=testkurum02
+export CERTIFICATE_ALIAS=1
 mvn spring-boot:run
 
 # Kurum 3 - EC384
 export PFX_PATH=./resources/test-certs/testkurum03_ec384@test.com.tr_540425.pfx
 export CERTIFICATE_PIN=540425
-export CERTIFICATE_ALIAS=testkurum3_ec
+export CERTIFICATE_ALIAS=1
 mvn spring-boot:run
 ```
 
@@ -129,9 +130,9 @@ curl -X POST http://localhost:8085/v1/wssecuritysign \
 
 | Kurum | Algoritma | Dosya | Parola | Alias |
 |-------|-----------|-------|--------|-------|
-| **Kurum 17** | **EC384** | `testkurum17_ec384@test.gov.tr_328829.pfx` | `328829` | `testkurum17` |
-| **Kurum 2** | **EC384** | `testkurum02_ec384@test.com.tr_825095.pfx` | `825095` | `testkurum02_ec` |
-| **Kurum 3** | **EC384** | `testkurum03_ec384@test.com.tr_540425.pfx` | `540425` | `testkurum03_ec` |
+| **Kurum 17** | **EC384** | `testkurum17_ec384@test.gov.tr_328829.pfx` | `328829` | `1` |
+| **Kurum 2** | **EC384** | `testkurum02_ec384@test.com.tr_825095.pfx` | `825095` | `1` |
+| **Kurum 3** | **EC384** | `testkurum03_ec384@test.com.tr_540425.pfx` | `540425` | `1` |
 
 **Not:** Tüm sertifikalar `resources/test-certs/` klasöründe bulunuyor.
 2026-10 itibarıyla RSA test sertifikaları Kamu SM tarafından yenilenmediği
@@ -252,10 +253,10 @@ cd devops/docker
 # 1. Mevcut servisi durdur
 docker-compose down
 
-# 2. Farklı kurum/algoritma ile başlat
-./unix/start-test-kurum.sh 2 ec384  # Kurum 2 - EC384'e geç
+# 2. Farklı kurum ile başlat
+./unix/start-test-kurum.sh 2   # Kurum 2'ye geç
 # veya
-./unix/start-test-kurum.sh 3 rsa    # Kurum 3 - RSA'ya geç
+./unix/start-test-kurum.sh 3   # Kurum 3'e geç
 
 # 3. Logları kontrol et
 docker-compose logs -f sign-api
@@ -267,10 +268,10 @@ docker-compose logs -f sign-api
 # 1. API'yi durdur (Ctrl+C veya)
 pkill -f "spring-boot:run"
 
-# 2. Yeni sertifika ayarla (örnek: EC384'e geç)
-export PFX_PATH=./resources/test-certs/testkurum2_ec384@test.com.tr_825095.pfx
+# 2. Yeni sertifika ayarla (örnek: Kurum 2'ye geç)
+export PFX_PATH=./resources/test-certs/testkurum02_ec384@test.com.tr_825095.pfx
 export CERTIFICATE_PIN=825095
-export CERTIFICATE_ALIAS=testkurum2
+export CERTIFICATE_ALIAS=1
 
 # 3. Yeniden başlat
 mvn spring-boot:run

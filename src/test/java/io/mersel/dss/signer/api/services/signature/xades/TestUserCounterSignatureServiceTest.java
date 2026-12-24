@@ -1,12 +1,12 @@
 package io.mersel.dss.signer.api.services.signature.xades;
 
-import io.mersel.dss.signer.api.e2e.verifier.PfxTestKey;
 import io.mersel.dss.signer.api.models.SignResponse;
 import io.mersel.dss.signer.api.models.enums.TestCompany;
 import org.apache.xml.security.Init;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -22,6 +22,7 @@ import javax.xml.crypto.dsig.keyinfo.X509Data;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.security.PublicKey;
@@ -61,11 +62,12 @@ class TestUserCounterSignatureServiceTest {
         Init.init();
     }
 
-    @Test
-    @DisplayName("Kamu SM EC-P384 PFX ile XAdES-BES counter-signature ekler ve XML-DSig doğrulamasını geçer")
-    void addsAndVerifiesCounterSignature() throws Exception {
-        PfxTestKey key = PfxTestKey.KURUM17_EC384;
-        assumeTrue(key.isAvailable(), "Skip — PFX yok: " + key.getAbsolutePath());
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(TestCompany.class)
+    @DisplayName("Her test kurumunun PFX'i ile XAdES-BES counter-signature ekler ve XML-DSig doğrulamasını geçer")
+    void addsAndVerifiesCounterSignature(TestCompany testCompany) throws Exception {
+        File pfx = new File("resources/test-certs", testCompany.getPfxFileName());
+        assumeTrue(pfx.isFile(), "Skip — PFX yok: " + pfx.getAbsolutePath());
 
         byte[] originalSignedXml = sampleSignedXadesDocument();
 
@@ -74,7 +76,7 @@ class TestUserCounterSignatureServiceTest {
 
         SignResponse response = service.counterSign(
                 new ByteArrayInputStream(originalSignedXml),
-                TestCompany.TestKurum17);
+                testCompany);
 
         assertNotNull(response, "SignResponse null olmamalı.");
         assertNotNull(response.getSignedDocument(),

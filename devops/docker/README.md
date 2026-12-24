@@ -12,6 +12,8 @@ devops/docker/
 ├── .dockerignore
 ├── .env.example                     # Production env şablonu
 ├── .env.test.kurum17                # Test Kurum 17 (EC-384, PIN 328829)
+├── .env.test.kurum2                 # Test Kurum 2 (EC-384, PIN 825095)
+├── .env.test.kurum3                 # Test Kurum 3 (EC-384, PIN 540425)
 ├── .env -> .env.test.kurum17        # Symlink → default development env
 ├── unix/start-test-kurum.sh         # Parametreli helper (./start-test-kurum.sh 2 ec384)
 ├── windows/start-test-kurum.ps1     # PowerShell muadili
@@ -96,6 +98,8 @@ volumes:
 
 > 2026-10: RSA-2048 test sertifikaları Kamu SM tarafından yenilenmediği için
 > kaldırıldı (geçerlilikleri doldu). EC-P384 seti 2028-05'e kadar geçerli.
+
+Üçünün de alias'ı `1`'dir (`CERTIFICATE_ALIAS=1`).
 
 Yerleşim: `resources/test-certs/` — Dockerfile build-time'da `/app/test-certs/` altına kopyalar (development image için). Production'da kendi PFX'inizi bind-mount edersiniz.
 

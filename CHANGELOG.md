@@ -7,8 +7,19 @@ ve bu proje [Semantic Versioning](https://semver.org/spec/v2.0.0.html) kullanmak
 
 ## [Unreleased]
 
+### Added
+
+- **`.env.test.kurum2` ve `.env.test.kurum3`** — Kurum 2 ve 3, Kurum 17 gibi
+  doğrudan `docker-compose --env-file` ile de başlatılabilir.
+
 ### Fixed
 
+- **Docker test ortamı Kurum 17, 2 ve 3 ile açılmıyordu.** `.env.test.kurum17`
+  ve `start-test-kurum.{sh,ps1}`, `CERTIFICATE_ALIAS` için `testkurum17` gibi
+  değerler veriyordu; Kamu SM test PFX'lerinin hepsinde alias `1`'dir. Servis
+  `Alias 'testkurum17' KeyStore'da key entry değil` hatasıyla kapanıyordu.
+- `start-test-kurum.sh` macOS'un bash 3.2'siyle `declare -A` yüzünden
+  çalışmıyordu.
 - **CI: Verifier E2E ve SoftHSM + Verifier testleri Docker Engine 29'da
   çalışmıyordu.** Testcontainers 1.20.4, Docker API 1.32 ile bağlanıyordu;
   Engine 29 en az 1.40 ister. Testcontainers 1.21.4'e yükseltildi (yalnız test
@@ -16,6 +27,11 @@ ve bu proje [Semantic Versioning](https://semver.org/spec/v2.0.0.html) kullanmak
 - **CI: `Build and Test`, commit saati UTC değilse (örn. `+03:00`) testlere
   gelmeden duruyordu.** Derleme saati artık `release.yml`'deki gibi UTC'ye
   çevriliyor.
+
+### Changed
+
+- `TestUserCounterSignatureServiceTest` artık `TestCompany`'deki her kurumu
+  (17, 2, 3) dener; önceden yalnız Kurum 17 deneniyordu.
 
 ## [2.1.0] - 2026-11-11
 

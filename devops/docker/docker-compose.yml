@@ -3,6 +3,7 @@ version: '3.8'
 # Varsayılan olarak .env.test.kurum17 kullanılır
 # Farklı test kurumu için:
 #   docker-compose --env-file .env.test.kurum2 up -d
+#   docker-compose --env-file .env.test.kurum3 up -d
 # Production için:
 #   docker-compose --env-file .env up -d
 

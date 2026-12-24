@@ -27,6 +27,8 @@ devops/
 │   ├── .dockerignore
 │   ├── .env.example                 # Production env şablonu
 │   ├── .env.test.kurum17            # Test Kurum 17 (EC-384)
+│   ├── .env.test.kurum2             # Test Kurum 2 (EC-384)
+│   ├── .env.test.kurum3             # Test Kurum 3 (EC-384)
 │   ├── .env -> .env.test.kurum17    # Symlink (default)
 │   ├── unix/start-test-kurum.sh     # Parametreli helper (./start-test-kurum.sh 2 ec384)
 │   ├── windows/start-test-kurum.ps1 # PowerShell muadili
