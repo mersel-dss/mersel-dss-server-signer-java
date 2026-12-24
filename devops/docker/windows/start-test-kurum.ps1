@@ -18,22 +18,25 @@ $ErrorActionPreference = "Stop"
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $DockerDir = Split-Path -Parent $ScriptDir
 
+# Kamu SM test PFX'lerinin hepsinde alias "1"
+$CertAlias = "1"
+
 # Sertifika mapping
 $CertMap = @{
     "17_ec384" = @{
         File = "testkurum17_ec384@test.gov.tr_328829.pfx"
         Pin = "328829"
-        Alias = "testkurum17"
+        TubitakUser = "testkurum17"
     }
     "2_ec384" = @{
         File = "testkurum02_ec384@test.com.tr_825095.pfx"
         Pin = "825095"
-        Alias = "testkurum02_ec"
+        TubitakUser = "testkurum02"
     }
     "3_ec384" = @{
         File = "testkurum03_ec384@test.com.tr_540425.pfx"
         Pin = "540425"
-        Alias = "testkurum03_ec"
+        TubitakUser = "testkurum03"
     }
 }
 
@@ -64,8 +67,8 @@ $EnvContent = @"
 # Test Kurum $KurumNo Configuration ($CertType)
 PFX_PATH=/app/certs/$($CertInfo.File)
 CERTIFICATE_PIN=$($CertInfo.Pin)
-CERTIFICATE_ALIAS=$($CertInfo.Alias)
-TUBITAK_USERNAME=$($CertInfo.Alias)
+CERTIFICATE_ALIAS=$CertAlias
+TUBITAK_USERNAME=$($CertInfo.TubitakUser)
 TUBITAK_PASSWORD=password$KurumNo
 
 # Application Configuration

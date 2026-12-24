@@ -18,14 +18,17 @@ DOCKER_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 KURUM_NO=${1:-17}
 CERT_TYPE=${2:-ec384}
 
-# Sertifika mapping
-declare -A CERT_MAP
-CERT_MAP["17_ec384"]="testkurum17_ec384@test.gov.tr_328829.pfx|328829|testkurum17"
-CERT_MAP["2_ec384"]="testkurum02_ec384@test.com.tr_825095.pfx|825095|testkurum02_ec"
-CERT_MAP["3_ec384"]="testkurum03_ec384@test.com.tr_540425.pfx|540425|testkurum03_ec"
+# Sertifika mapping: dosya|PIN|TUBITAK kullanıcı adı
+# (case: macOS'un bash 3.2'si associative array desteklemiyor)
+case "${KURUM_NO}_${CERT_TYPE}" in
+    17_ec384) CERT_INFO="testkurum17_ec384@test.gov.tr_328829.pfx|328829|testkurum17" ;;
+    2_ec384)  CERT_INFO="testkurum02_ec384@test.com.tr_825095.pfx|825095|testkurum02" ;;
+    3_ec384)  CERT_INFO="testkurum03_ec384@test.com.tr_540425.pfx|540425|testkurum03" ;;
+    *)        CERT_INFO="" ;;
+esac
 
-KEY="${KURUM_NO}_${CERT_TYPE}"
-CERT_INFO="${CERT_MAP[$KEY]}"
+# Kamu SM test PFX'lerinin hepsinde alias "1"
+CERT_ALIAS=1
 
 if [ -z "$CERT_INFO" ]; then
     echo "❌ Hata: Geçersiz kombinasyon: Kurum $KURUM_NO / $CERT_TYPE"
@@ -40,7 +43,7 @@ if [ -z "$CERT_INFO" ]; then
     exit 1
 fi
 
-IFS='|' read -r CERT_FILE CERT_PIN CERT_ALIAS <<< "$CERT_INFO"
+IFS='|' read -r CERT_FILE CERT_PIN TUBITAK_USER <<< "$CERT_INFO"
 
 echo "🚀 Starting Sign API with Test Kurum $KURUM_NO ($CERT_TYPE)"
 echo "📂 Certificate: $CERT_FILE"
@@ -54,7 +57,7 @@ cat > .env.temp << ENVEOF
 PFX_PATH=/app/certs/$CERT_FILE
 CERTIFICATE_PIN=$CERT_PIN
 CERTIFICATE_ALIAS=$CERT_ALIAS
-TUBITAK_USERNAME=$CERT_ALIAS
+TUBITAK_USERNAME=$TUBITAK_USER
 TUBITAK_PASSWORD=password$KURUM_NO
 
 # Application Configuration
