@@ -71,7 +71,8 @@ ENV SERVER_PORT=8085 \
     SPRING_PROFILES_ACTIVE=production \
     PFX_PATH=/app/test-certs/testkurum17_ec384@test.gov.tr_328829.pfx \
     CERTIFICATE_PIN=328829 \
-    CERTIFICATE_ALIAS=1
+    CERTIFICATE_ALIAS=1 \
+    SIGNING_TEST_CERTS_DIRECTORY=/app/test-certs
 
 # Run application
 ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -Djava.security.egd=file:/dev/./urandom -jar /app/app.jar"]

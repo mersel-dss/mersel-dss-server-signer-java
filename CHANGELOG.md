@@ -7,13 +7,13 @@ ve bu proje [Semantic Versioning](https://semver.org/spec/v2.0.0.html) kullanmak
 
 ## [Unreleased]
 
-### Added
-
-- **`.env.test.kurum2` ve `.env.test.kurum3`** — Kurum 2 ve 3, Kurum 17 gibi
-  doğrudan `docker-compose --env-file` ile de başlatılabilir.
-
 ### Fixed
 
+- **Docker imajında `/v1/testusercountersign` çalışmıyordu.** Servis test
+  PFX'lerini `resources/test-certs` altında arıyordu, imajda ise dosyalar
+  `/app/test-certs` altındadır; uç 400 `TEST_CERT_NOT_FOUND` dönüyordu. İmaj ve
+  `docker-compose.yml` artık `SIGNING_TEST_CERTS_DIRECTORY=/app/test-certs`
+  veriyor.
 - **Docker test ortamı Kurum 17, 2 ve 3 ile açılmıyordu.** `.env.test.kurum17`
   ve `start-test-kurum.{sh,ps1}`, `CERTIFICATE_ALIAS` için `testkurum17` gibi
   değerler veriyordu; Kamu SM test PFX'lerinin hepsinde alias `1`'dir. Servis
@@ -27,6 +27,11 @@ ve bu proje [Semantic Versioning](https://semver.org/spec/v2.0.0.html) kullanmak
 - **CI: `Build and Test`, commit saati UTC değilse (örn. `+03:00`) testlere
   gelmeden duruyordu.** Derleme saati artık `release.yml`'deki gibi UTC'ye
   çevriliyor.
+
+### Added
+
+- **`.env.test.kurum2` ve `.env.test.kurum3`** — Kurum 2 ve 3, Kurum 17 gibi
+  doğrudan `docker-compose --env-file` ile de başlatılabilir.
 
 ### Changed
 
