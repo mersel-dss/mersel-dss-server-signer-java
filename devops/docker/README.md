@@ -103,6 +103,8 @@ volumes:
 
 Yerleşim: `resources/test-certs/` — Dockerfile build-time'da `/app/test-certs/` altına kopyalar (development image için). Production'da kendi PFX'inizi bind-mount edersiniz.
 
+`/v1/testusercountersign` de test PFX'lerini bu dizinden okur (`SIGNING_TEST_CERTS_DIRECTORY`, imajda ve compose'da varsayılan `/app/test-certs`).
+
 ---
 
 ## Compose Profile'ları

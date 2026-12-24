@@ -110,6 +110,7 @@ Aşağıdaki değişkenler **tüm deployment'larda** geçerlidir (kaynak: [`appl
 | **PFX** | `PFX_PATH` | — | PFX dosyasının yolu |
 | **PFX** | `CERTIFICATE_PIN` | — | PFX parolası |
 | **PFX/HSM** | `CERTIFICATE_ALIAS` | `1` | Alias |
+| **Test** | `SIGNING_TEST_CERTS_DIRECTORY` | `resources/test-certs` (Docker: `/app/test-certs`) | `/v1/testusercountersign`'ın test PFX'lerini okuduğu dizin |
 | **HSM** | `PKCS11_LIBRARY` | — | PKCS#11 sürücü yolu (.so / .dylib / .dll) |
 | **HSM** | `PKCS11_SLOT` | -1 | Slot ID (-1 = auto) |
 | **HSM** | `PKCS11_SLOT_LIST_INDEX` | -1 | Slot list index (-1 = auto) |

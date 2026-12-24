@@ -29,6 +29,8 @@ services:
       - PFX_PATH=${PFX_PATH:-/app/certs/certificate.pfx}
       - CERTIFICATE_PIN=${CERTIFICATE_PIN:-changeme}
       - CERTIFICATE_ALIAS=${CERTIFICATE_ALIAS:-1}
+      # /v1/testusercountersign'ın Kamu SM test PFX'lerini okuduğu dizin (imajın içinde)
+      - SIGNING_TEST_CERTS_DIRECTORY=${SIGNING_TEST_CERTS_DIRECTORY:-/app/test-certs}
 
       # ─── HSM / PKCS#11 (opsiyonel) ──────────────────────────────────
       - PKCS11_LIBRARY=${PKCS11_LIBRARY:-}
