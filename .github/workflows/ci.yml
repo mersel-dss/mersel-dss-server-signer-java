@@ -44,7 +44,10 @@ jobs:
     - name: Determine reproducible build timestamp
       id: ts
       run: |
-        BUILD_TS=$(git log -1 --format=%cI HEAD)
+        # Spring Boot build-info yalnız 'Z' ekli UTC saati okur; %cI ise commit'in
+        # kendi saat dilimini (örn. +03:00) yazar. release.yml ile aynı dönüşüm.
+        GIT_EPOCH=$(git log -1 --format=%ct HEAD)
+        BUILD_TS=$(date -u -d "@${GIT_EPOCH}" +%Y-%m-%dT%H:%M:%SZ)
         echo "BUILD_TS=${BUILD_TS}" >> "$GITHUB_OUTPUT"
 
     - name: Build and test (with embedded build-info)
