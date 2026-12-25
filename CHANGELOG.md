@@ -7,6 +7,8 @@ ve bu proje [Semantic Versioning](https://semver.org/spec/v2.0.0.html) kullanmak
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-25
+
 ### Added
 
 - **Kamu SM test mühürleri `/v1/testusercountersign`'a dışarıdan verilebilir.**
