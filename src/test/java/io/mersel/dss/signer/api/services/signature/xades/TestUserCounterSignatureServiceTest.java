@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.springframework.core.env.StandardEnvironment;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -72,7 +73,8 @@ class TestUserCounterSignatureServiceTest {
         byte[] originalSignedXml = sampleSignedXadesDocument();
 
         TestUserCounterSignatureService service =
-                new TestUserCounterSignatureService("resources/test-certs");
+                new TestUserCounterSignatureService(
+                        new TestCompanyKeyLoader("resources/test-certs", new StandardEnvironment()));
 
         SignResponse response = service.counterSign(
                 new ByteArrayInputStream(originalSignedXml),

@@ -5,6 +5,7 @@ import io.mersel.dss.signer.api.models.SignResponse;
 import io.mersel.dss.signer.api.models.enums.TestCompany;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.env.StandardEnvironment;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -42,7 +43,8 @@ class TestUserCounterSignatureCleanOutputTest {
         assumeTrue(key.isAvailable(), "Skip — PFX yok: " + key.getAbsolutePath());
 
         TestUserCounterSignatureService service =
-                new TestUserCounterSignatureService("resources/test-certs");
+                new TestUserCounterSignatureService(
+                        new TestCompanyKeyLoader("resources/test-certs", new StandardEnvironment()));
 
         SignResponse response = service.counterSign(
                 new ByteArrayInputStream(sampleSignedXadesDocument()),

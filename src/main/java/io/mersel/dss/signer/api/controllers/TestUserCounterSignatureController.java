@@ -47,8 +47,9 @@ import java.util.UUID;
  * {@code CryptoSignerService} / {@code Semaphore} / {@code CertificateVerifier}
  * bean'ine, ne de ortak {@code SignerNotifier}'a bağlıdır. Standart imza
  * süreçlerinde yapılan herhangi bir değişiklik bu endpoint'i etkilemez ve
- * tersi. Tek paylaşılan kaynak repo'daki {@code resources/test-certs/}
- * dizinidir (test PFX'leri).</p>
+ * tersi. Test PFX'lerini
+ * {@link io.mersel.dss.signer.api.services.signature.xades.TestCompanyKeyLoader}
+ * yükler.</p>
  *
  * <h3>Production'da KULLANILMAZ</h3>
  * <ul>
@@ -134,6 +135,10 @@ public class TestUserCounterSignatureController {
                             + "PFX bulunamadı veya belgede counter-sign edilebilecek "
                             + "XAdES imza yok.",
                     content = @Content(schema = @Schema(implementation = ErrorModel.class))),
+            @ApiResponse(responseCode = "502",
+                    description = "Test mührü, ayarda verilen adresten indirilemedi "
+                            + "(TEST_CERT_DOWNLOAD_FAILED).",
+                    content = @Content(schema = @Schema(implementation = ErrorModel.class))),
             @ApiResponse(responseCode = "500",
                     description = "Beklenmedik sunucu hatası (PFX yüklenemedi, DSS counter-sign "
                             + "başarısız vs.)",
@@ -180,10 +185,16 @@ public class TestUserCounterSignatureController {
             String code = e.getErrorCode();
             if ("INVALID_INPUT".equals(code)
                     || "NO_PARENT_SIGNATURE".equals(code)
-                    || "TEST_CERT_NOT_FOUND".equals(code)) {
+                    || "TEST_CERT_NOT_FOUND".equals(code)
+                    || "TEST_CERT_INVALID".equals(code)) {
                 LOGGER.warn("TestKurum counter-signature reddedildi: code={}, msg={}",
                         code, e.getMessage());
                 return ResponseEntity.badRequest()
+                        .body(new ErrorModel(code, e.getMessage()));
+            }
+            if ("TEST_CERT_DOWNLOAD_FAILED".equals(code)) {
+                LOGGER.error("TestKurum counter-signature: mühür indirilemedi", e);
+                return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
                         .body(new ErrorModel(code, e.getMessage()));
             }
             LOGGER.error("TestKurum counter-signature oluşturulurken hata", e);

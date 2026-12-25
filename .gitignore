@@ -60,6 +60,9 @@ target/signed-artifacts/
 # Mutlak/custom yola taşımak isteyen geliştiriciler için fallback location:
 signed-artifacts/
 
+# SIGNING_TEST_CERTS_SOURCES_{n}_URL ile indirilen test mühürleri.
+resources/test-certs/downloaded/
+
 # Evidence Site local preview (scripts/serve-pages-locally.sh çıktıları).
 # `publish-pages.yml` workflow'unda CI Pages'e push eder; local'de her
 # koşumda yeniden üretilir → repo'ya commit etmeye gerek yok.
