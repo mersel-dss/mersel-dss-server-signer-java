@@ -7,6 +7,8 @@ ve bu proje [Semantic Versioning](https://semver.org/spec/v2.0.0.html) kullanmak
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-25
+
 ### Changed (BREAKING)
 
 Yalnız test ucu `/v1/testusercountersign` etkilenir; üretim imza uçları
