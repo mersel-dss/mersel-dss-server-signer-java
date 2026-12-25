@@ -7,6 +7,21 @@ ve bu proje [Semantic Versioning](https://semver.org/spec/v2.0.0.html) kullanmak
 
 ## [Unreleased]
 
+### Added
+
+- **Kamu SM test mühürleri `/v1/testusercountersign`'a dışarıdan verilebilir.**
+  Bu sertifikaların süresi doluyor, Kamu SM yenilerini farklı ad ve parolayla
+  yayımlıyor; ad ve parola kodda sabit olduğu için her yenilemede yeni sürüm
+  gerekiyordu.
+  - `SIGNING_TEST_CERTS_SOURCES_{n}_URL` / `_PASSWORD` / `_SERIALNUMBER`: mühür
+    http(s) adresinden indirilip diske kaydedilir ya da dosya yolundan okunur.
+  - `SIGNING_TEST_CERTS_DIRECTORY`: bilinen dosya yoksa ya da süresi dolduysa
+    dizindeki, adı farklı mühürler de kullanılır.
+  - Mükellef dosya adından değil, mührün sertifikasından okunur.
+  - Yeni hata kodları: 502 `TEST_CERT_DOWNLOAD_FAILED`, 400 `TEST_CERT_INVALID`.
+- **`.env.test.kurum2` ve `.env.test.kurum3`** — Kurum 2 ve 3, Kurum 17 gibi
+  doğrudan `docker-compose --env-file` ile de başlatılabilir.
+
 ### Fixed
 
 - **Docker imajında `/v1/testusercountersign` çalışmıyordu.** Servis test
@@ -27,21 +42,6 @@ ve bu proje [Semantic Versioning](https://semver.org/spec/v2.0.0.html) kullanmak
 - **CI: `Build and Test`, commit saati UTC değilse (örn. `+03:00`) testlere
   gelmeden duruyordu.** Derleme saati artık `release.yml`'deki gibi UTC'ye
   çevriliyor.
-
-### Added
-
-- **`.env.test.kurum2` ve `.env.test.kurum3`** — Kurum 2 ve 3, Kurum 17 gibi
-  doğrudan `docker-compose --env-file` ile de başlatılabilir.
-- **Kamu SM test mühürleri `/v1/testusercountersign`'a dışarıdan verilebilir.**
-  Bu sertifikaların süresi doluyor, Kamu SM yenilerini farklı ad ve parolayla
-  yayımlıyor; ad ve parola kodda sabit olduğu için her yenilemede yeni sürüm
-  gerekiyordu.
-  - `SIGNING_TEST_CERTS_SOURCES_{n}_URL` / `_PASSWORD` / `_SERIALNUMBER`: mühür
-    http(s) adresinden indirilip diske kaydedilir ya da dosya yolundan okunur.
-  - `SIGNING_TEST_CERTS_DIRECTORY`: bilinen dosya yoksa ya da süresi dolduysa
-    dizindeki, adı farklı mühürler de kullanılır.
-  - Mükellef dosya adından değil, mührün sertifikasından okunur.
-  - Yeni hata kodları: 502 `TEST_CERT_DOWNLOAD_FAILED`, 400 `TEST_CERT_INVALID`.
 
 ### Changed
 
