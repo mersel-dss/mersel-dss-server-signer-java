@@ -42,26 +42,32 @@ package io.mersel.dss.signer.api.models.enums;
  * convention'a uyarak) bu enum'a yeni bir constant eklemek yeterlidir;
  * şifre dosya adından parse edilmez, enum'a explicit yazılır ki
  * production akışlarında dosya adı parse'ına bağımlı kalmayalım.</p>
+ *
+ * <p>Var olan bir kurumun mührü yenilendiğinde bu enum'u değiştirmek
+ * gerekmez: yeni PFX dizine konabilir ya da adresi
+ * {@code signing.test-certs.sources} ile verilebilir.</p>
  */
 public enum TestCompany {
 
     /** Kamu SM "TestKurum17" EC-P384 mali mühür test sertifikası. */
-    TestKurum17("testkurum17_ec384@test.gov.tr_328829.pfx", "328829", "1"),
+    TestKurum17("testkurum17_ec384@test.gov.tr_328829.pfx", "328829", "1", "12345678917"),
 
     /** Kamu SM "TestKurum02" EC-P384 mali mühür test sertifikası. */
-    TestKurum2("testkurum02_ec384@test.com.tr_825095.pfx", "825095", "1"),
+    TestKurum2("testkurum02_ec384@test.com.tr_825095.pfx", "825095", "1", "1234567802"),
 
     /** Kamu SM "TestKurum03" EC-P384 mali mühür test sertifikası. */
-    TestKurum3("testkurum03_ec384@test.com.tr_540425.pfx", "540425", "1");
+    TestKurum3("testkurum03_ec384@test.com.tr_540425.pfx", "540425", "1", "1234567803");
 
     private final String pfxFileName;
     private final String pfxPassword;
     private final String alias;
+    private final String serialNumber;
 
-    TestCompany(String pfxFileName, String pfxPassword, String alias) {
+    TestCompany(String pfxFileName, String pfxPassword, String alias, String serialNumber) {
         this.pfxFileName = pfxFileName;
         this.pfxPassword = pfxPassword;
         this.alias = alias;
+        this.serialNumber = serialNumber;
     }
 
     /** PFX dosya adı (sadece file-name; dizinle birleştirme caller'da). */
@@ -81,5 +87,10 @@ public enum TestCompany {
     /** PFX içindeki private key alias'ı. Tüm Kamu SM test PFX'lerinde sabit <code>"1"</code>. */
     public String getAlias() {
         return alias;
+    }
+
+    /** Mükellefin VKN/TCKN'si; mührün sertifikasında SERIALNUMBER olarak yazar. */
+    public String getSerialNumber() {
+        return serialNumber;
     }
 }

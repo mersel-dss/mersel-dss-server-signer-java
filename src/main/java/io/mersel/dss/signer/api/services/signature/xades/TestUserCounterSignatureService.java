@@ -6,9 +6,7 @@ import io.mersel.dss.signer.api.models.enums.TestCompany;
 import org.apache.xml.security.Init;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -39,9 +37,6 @@ import javax.xml.transform.stream.StreamResult;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.security.KeyStore;
 import java.security.MessageDigest;
 import java.security.PrivateKey;
@@ -87,11 +82,9 @@ import java.util.UUID;
  * </ul>
  *
  * <h3>Anahtar kaynağı — PFX runtime</h3>
- * <p>Agent PKCS#11 token kullanırken, bu servis runtime'da
- * {@code KeyStore.getInstance("PKCS12")} ile {@code resources/test-certs/}
- * altındaki PFX'i açar, alias enum'da sabit ({@link TestCompany#getAlias()},
- * Kamu SM convention {@code "1"}), şifre enum'da sabit. Caching yok —
- * endpoint test akışları için, birkaç çağrıdan ibaret.</p>
+ * <p>Agent PKCS#11 token kullanırken, bu servis test kurumunun PFX'ini
+ * runtime'da açar; PFX'in nereden geldiği için bkz.
+ * {@link TestCompanyKeyLoader}.</p>
  *
  * <h3>Production'da KULLANILMAZ</h3>
  * <p>Bu servis production imzalama pipeline'ından <strong>tamamen
@@ -140,24 +133,16 @@ public class TestUserCounterSignatureService {
                     .appendOffset("+HH:MM", "Z")
                     .toFormatter(Locale.ROOT);
 
-    private static final String DEFAULT_TEST_CERTS_DIR = "resources/test-certs";
+    private final TestCompanyKeyLoader keyLoader;
 
-    private final Path testCertsDirectory;
-
-    public TestUserCounterSignatureService(
-            @Value("${signing.test-certs.directory:" + DEFAULT_TEST_CERTS_DIR + "}")
-            String testCertsDirectory) {
-        this.testCertsDirectory = Paths.get(
-                StringUtils.hasText(testCertsDirectory)
-                        ? testCertsDirectory : DEFAULT_TEST_CERTS_DIR
-        ).toAbsolutePath();
+    public TestUserCounterSignatureService(TestCompanyKeyLoader keyLoader) {
+        this.keyLoader = keyLoader;
 
         // Apache Santuario init — XMLSignatureFactory("DOM") arka ucu için
         // gerekli olabilen statik kayıtlar. Idempotent (kendi içinde guard'lı).
         Init.init();
 
-        LOGGER.info("TestKurum counter-signature servisi hazır. PFX dizini: {}",
-                this.testCertsDirectory);
+        LOGGER.info("TestKurum counter-signature servisi hazır.");
     }
 
     /* ================================================================== */
@@ -186,7 +171,7 @@ public class TestUserCounterSignatureService {
         try {
             byte[] xmlBytes = readAll(signedXmlInputStream);
 
-            KeyStore.PrivateKeyEntry entry = loadKeyEntry(testCompany);
+            KeyStore.PrivateKeyEntry entry = keyLoader.load(testCompany);
             PrivateKey privateKey = entry.getPrivateKey();
             X509Certificate certificate = (X509Certificate) entry.getCertificate();
 
@@ -209,67 +194,6 @@ public class TestUserCounterSignatureService {
             throw new SignatureException(
                     "TestKurum counter-signature oluşturulamadı: " + e.getMessage(), e);
         }
-    }
-
-    /* ================================================================== */
-    /* PFX runtime loading                                                 */
-    /* ================================================================== */
-
-    /**
-     * Seçili test kurumun PFX'ini runtime'da açıp PrivateKeyEntry'yi döndürür.
-     * Hiçbir cache, hiçbir provider chain — saf JCA PKCS12.
-     */
-    private KeyStore.PrivateKeyEntry loadKeyEntry(TestCompany testCompany) throws Exception {
-        Path pfxPath = testCertsDirectory.resolve(testCompany.getPfxFileName());
-        if (!Files.isRegularFile(pfxPath)) {
-            throw new SignatureException("TEST_CERT_NOT_FOUND",
-                    "Test kurum PFX dosyası bulunamadı: " + pfxPath
-                            + ". 'resources/test-certs/README.md' içindeki kurulum adımlarını izleyin.");
-        }
-
-        char[] pin = testCompany.getPfxPassword().toCharArray();
-        KeyStore keyStore = KeyStore.getInstance("PKCS12");
-        try (InputStream in = Files.newInputStream(pfxPath)) {
-            keyStore.load(in, pin);
-        }
-
-        String alias = resolveKeyAlias(keyStore, testCompany.getAlias(), pfxPath);
-        KeyStore.PrivateKeyEntry entry = (KeyStore.PrivateKeyEntry)
-                keyStore.getEntry(alias, new KeyStore.PasswordProtection(pin));
-        if (entry == null) {
-            throw new SignatureException("TEST_CERT_NOT_FOUND",
-                    "Alias '" + alias + "' için PrivateKeyEntry alınamadı: " + pfxPath);
-        }
-        return entry;
-    }
-
-    /**
-     * PFX içindeki key entry alias'ını çözer. Kamu SM convention'ı alias
-     * {@code "1"}'dir; ancak aynı JVM'de daha önce
-     * {@code KeyStoreLoaderService} çalışıp BouncyCastle'ı priority 1
-     * kurduysa PKCS12 reader friendlyName yerine localKeyId hex'ini alias
-     * yapar (bkz. E2eSigningMaterialFactory notu). Test PFX'lerinde tek key
-     * entry olduğundan bilinen alias bulunamazsa iterasyonla ilk key entry
-     * kullanılır — provider sırasından bağımsız sağlamlık.
-     */
-    private static String resolveKeyAlias(KeyStore keyStore, String preferredAlias, Path pfxPath)
-            throws Exception {
-        if (keyStore.isKeyEntry(preferredAlias)) {
-            return preferredAlias;
-        }
-
-        java.util.Enumeration<String> aliases = keyStore.aliases();
-        while (aliases.hasMoreElements()) {
-            String alias = aliases.nextElement();
-            if (keyStore.isKeyEntry(alias)) {
-                LOGGER.debug("Tercih edilen alias '{}' bulunamadı; PFX içindeki tek key entry "
-                        + "alias'ı kullanılıyor: '{}' ({})", preferredAlias, alias, pfxPath);
-                return alias;
-            }
-        }
-
-        throw new SignatureException("TEST_CERT_NOT_FOUND",
-                "PFX içinde key entry bulunamadı: " + pfxPath);
     }
 
     /* ================================================================== */

@@ -42,6 +42,50 @@ kaldırıldı; EC384 sertifikaları 2028-05'e kadar geçerli):
 | `testkurum02_ec384@test.com.tr_825095.pfx` | EC-P384 | test.com.tr |
 | `testkurum03_ec384@test.com.tr_540425.pfx` | EC-P384 | test.com.tr |
 
+## Mühürleri dışarıdan vermek
+
+Bu sertifikaların süresi dolar ve Kamu SM yenilerini farklı ad ve parolayla
+yayımlar. `/v1/testusercountersign`'ın yeni mührü kullanması için yeni sürüm
+beklemek gerekmez; iki yol vardır. İkisinde de mükellef dosya adından değil,
+mührün sertifikasındaki `SERIALNUMBER`'dan (VKN/TCKN) bulunur.
+
+### Klasörden
+
+Yeni PFX'i `SIGNING_TEST_CERTS_DIRECTORY` dizinine (varsayılan bu dizin) koyun.
+Dosya adı serbesttir, yalnız parolayla bitmelidir: `yeni-muhur_540425.pfx`.
+
+Önce yukarıdaki tabloda adı yazan dosya kullanılır. O yoksa ya da süresi
+dolduysa dizindeki, aynı mükellefe ait en geç biten mühür seçilir.
+
+### Adresten ya da dosya yolundan
+
+```
+SIGNING_TEST_CERTS_SOURCES_0_URL=https://raw.githubusercontent.com/mersel-dss/mersel-dss-server-signer-java/main/resources/test-certs/testkurum02_ec384@test.com.tr_825095.pfx
+SIGNING_TEST_CERTS_SOURCES_0_PASSWORD=825095
+SIGNING_TEST_CERTS_SOURCES_0_SERIALNUMBER=1234567802
+
+SIGNING_TEST_CERTS_SOURCES_1_URL=C:\muhurler\yeni-muhur.pfx
+SIGNING_TEST_CERTS_SOURCES_1_PASSWORD=540425
+```
+
+| Env (`n` 0-19) | Zorunlu | Açıklama |
+|---|---|---|
+| `SIGNING_TEST_CERTS_SOURCES_{n}_URL` | evet | http(s) adresi ya da dosya yolu; dosya adı serbesttir |
+| `SIGNING_TEST_CERTS_SOURCES_{n}_PASSWORD` | dosya adında yoksa | Verilmezse adın sonundaki `_{parola}.pfx` denenir |
+| `SIGNING_TEST_CERTS_SOURCES_{n}_SERIALNUMBER` | hayır | Mükellefin VKN/TCKN'si. Verilmezse sertifikadan okunur; verilirse sertifikadakiyle karşılaştırılır |
+
+- Listedeki mühürler dizindekilerin önüne geçer; listede olmayan kurumlar
+  dizinden okunur.
+- Adresi verilen mühür ilk istekte indirilir, dizinin altındaki `downloaded/`
+  klasörüne kaydedilir ve oradan okunur. Adres değişince ya da kayıtlı mührün
+  süresi dolunca yeniden indirilir.
+- İndirilemeyen mühür için uç 502 `TEST_CERT_DOWNLOAD_FAILED`, parolası ya da
+  mükellefi tutmayan için 400 `TEST_CERT_INVALID` döner. `SERIALNUMBER`
+  verilmişse dizindeki mühür sessizce kullanılmaz; verilmemişse mührün kimin
+  olduğu bilinmediğinden, dizinde geçerli mührü olan kurumlar çalışmaya devam
+  eder.
+- Hatalı bir girdi servisin açılışını durdurmaz.
+
 ## Negatif (Status.REVOKED / EXPIRED / SUSPENDED) — mevcut envanter (✓)
 
 `CertificateLifecycleNegativeE2ETest` aşağıdaki 3 PFX'i bekler (2026-10
