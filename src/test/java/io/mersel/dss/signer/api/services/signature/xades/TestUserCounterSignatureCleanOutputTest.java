@@ -2,7 +2,6 @@ package io.mersel.dss.signer.api.services.signature.xades;
 
 import io.mersel.dss.signer.api.e2e.verifier.PfxTestKey;
 import io.mersel.dss.signer.api.models.SignResponse;
-import io.mersel.dss.signer.api.models.enums.TestCompany;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.env.StandardEnvironment;
@@ -44,11 +43,11 @@ class TestUserCounterSignatureCleanOutputTest {
 
         TestUserCounterSignatureService service =
                 new TestUserCounterSignatureService(
-                        new TestCompanyKeyLoader("resources/test-certs", new StandardEnvironment()));
+                        new TestCertificateStore("resources/test-certs", new StandardEnvironment()));
 
         SignResponse response = service.counterSign(
                 new ByteArrayInputStream(sampleSignedXadesDocument()),
-                TestCompany.TestKurum17);
+                "12345678917");
 
         String xml = new String(response.getSignedDocument(), StandardCharsets.UTF_8);
 

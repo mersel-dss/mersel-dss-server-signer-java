@@ -23,7 +23,6 @@ import javax.xml.crypto.dsig.keyinfo.X509Data;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.ByteArrayInputStream;
-import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.security.PublicKey;
@@ -32,7 +31,6 @@ import java.security.cert.X509Certificate;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * {@link TestUserCounterSignatureService}'in {@code mersel-dss-agent-signer-java}'daki
@@ -53,8 +51,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  *   <li>{@code KeyInfo} tek X509Certificate içerir (chain leak yok).</li>
  * </ul>
  *
- * <p>PFX repo'da yoksa test {@code Assumptions.assumeTrue} ile graceful
- * skip eder.</p>
+ * <p>Mühürler depodaki {@code resources/test-certs} dizininden okunur.</p>
  */
 class TestUserCounterSignatureServiceTest {
 
@@ -67,18 +64,15 @@ class TestUserCounterSignatureServiceTest {
     @EnumSource(TestCompany.class)
     @DisplayName("Her test kurumunun PFX'i ile XAdES-BES counter-signature ekler ve XML-DSig doğrulamasını geçer")
     void addsAndVerifiesCounterSignature(TestCompany testCompany) throws Exception {
-        File pfx = new File("resources/test-certs", testCompany.getPfxFileName());
-        assumeTrue(pfx.isFile(), "Skip — PFX yok: " + pfx.getAbsolutePath());
-
         byte[] originalSignedXml = sampleSignedXadesDocument();
 
         TestUserCounterSignatureService service =
                 new TestUserCounterSignatureService(
-                        new TestCompanyKeyLoader("resources/test-certs", new StandardEnvironment()));
+                        new TestCertificateStore("resources/test-certs", new StandardEnvironment()));
 
         SignResponse response = service.counterSign(
                 new ByteArrayInputStream(originalSignedXml),
-                testCompany);
+                testCompany.getSerialNumber());
 
         assertNotNull(response, "SignResponse null olmamalı.");
         assertNotNull(response.getSignedDocument(),

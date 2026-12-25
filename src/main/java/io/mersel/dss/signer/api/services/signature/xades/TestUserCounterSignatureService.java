@@ -2,7 +2,6 @@ package io.mersel.dss.signer.api.services.signature.xades;
 
 import io.mersel.dss.signer.api.exceptions.SignatureException;
 import io.mersel.dss.signer.api.models.SignResponse;
-import io.mersel.dss.signer.api.models.enums.TestCompany;
 import org.apache.xml.security.Init;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -84,7 +83,7 @@ import java.util.UUID;
  * <h3>Anahtar kaynağı — PFX runtime</h3>
  * <p>Agent PKCS#11 token kullanırken, bu servis test kurumunun PFX'ini
  * runtime'da açar; PFX'in nereden geldiği için bkz.
- * {@link TestCompanyKeyLoader}.</p>
+ * {@link TestCertificateStore}.</p>
  *
  * <h3>Production'da KULLANILMAZ</h3>
  * <p>Bu servis production imzalama pipeline'ından <strong>tamamen
@@ -133,10 +132,10 @@ public class TestUserCounterSignatureService {
                     .appendOffset("+HH:MM", "Z")
                     .toFormatter(Locale.ROOT);
 
-    private final TestCompanyKeyLoader keyLoader;
+    private final TestCertificateStore certificates;
 
-    public TestUserCounterSignatureService(TestCompanyKeyLoader keyLoader) {
-        this.keyLoader = keyLoader;
+    public TestUserCounterSignatureService(TestCertificateStore certificates) {
+        this.certificates = certificates;
 
         // Apache Santuario init — XMLSignatureFactory("DOM") arka ucu için
         // gerekli olabilen statik kayıtlar. Idempotent (kendi içinde guard'lı).
@@ -150,18 +149,18 @@ public class TestUserCounterSignatureService {
     /* ================================================================== */
 
     /**
-     * Daha önce imzalanmış bir XAdES belgesine, seçili Kamu SM test
-     * kurumunun EC384 PFX'i ile counter signature ekler.
+     * Daha önce imzalanmış bir XAdES belgesine, verilen mükellefin test
+     * mührüyle counter signature ekler.
      *
      * @param signedXmlInputStream Entegratör tarafından imzalanmış XAdES belgesi
-     * @param testCompany          Kullanılacak Kamu SM EC384 test kurum sertifikası
+     * @param serialNumber         Test mührünün mükellefi (VKN/TCKN)
      * @return Counter-sign edilmiş belge + Base64 counter-signature SignatureValue
      */
     public SignResponse counterSign(InputStream signedXmlInputStream,
-                                    TestCompany testCompany) {
-        if (testCompany == null) {
+                                    String serialNumber) {
+        if (serialNumber == null) {
             throw new SignatureException("INVALID_INPUT",
-                    "Counter signature için testCompany alanı zorunludur");
+                    "Counter signature için serialNumber alanı zorunludur");
         }
         if (signedXmlInputStream == null) {
             throw new SignatureException("INVALID_INPUT",
@@ -171,17 +170,17 @@ public class TestUserCounterSignatureService {
         try {
             byte[] xmlBytes = readAll(signedXmlInputStream);
 
-            KeyStore.PrivateKeyEntry entry = keyLoader.load(testCompany);
+            KeyStore.PrivateKeyEntry entry = certificates.load(serialNumber);
             PrivateKey privateKey = entry.getPrivateKey();
             X509Certificate certificate = (X509Certificate) entry.getCertificate();
 
-            LOGGER.info("TestKurum counter-signature istemi: testCompany={}, subject={}",
-                    testCompany, certificate.getSubjectX500Principal());
+            LOGGER.info("TestKurum counter-signature istemi: serialNumber={}, subject={}",
+                    serialNumber, certificate.getSubjectX500Principal());
 
             CounterSignResult result = doCounterSignature(xmlBytes, privateKey, certificate);
 
-            LOGGER.info("TestKurum counter-signature başarıyla eklendi. testCompany={}",
-                    testCompany);
+            LOGGER.info("TestKurum counter-signature başarıyla eklendi. serialNumber={}",
+                    serialNumber);
 
             return new SignResponse(
                     result.signedDocument,
@@ -272,8 +271,8 @@ public class TestUserCounterSignatureService {
         String counterRefId = "Reference-Id-" + UUID.randomUUID();
 
         // Algoritma seçimi: EC-P384 NES = ECDSA-SHA384 / SHA-384,
-        // RSA = RSA-SHA256 / SHA-256. TestCompany enum'unda yalnızca
-        // EC384 PFX'leri var; RSA dalı defansif olarak korundu.
+        // RSA = RSA-SHA256 / SHA-256. Kamu SM'nin güncel test mühürleri
+        // EC384'tür; mühürler dışarıdan verildiği için RSA da desteklenir.
         boolean ecdsa = isEcdsa(signingCert);
         String digestUrl = ecdsa ? DIGEST_SHA384 : DigestMethod.SHA256;
         String sigUrl = ecdsa ? SIG_ECDSA_SHA384 : SIG_RSA_SHA256;

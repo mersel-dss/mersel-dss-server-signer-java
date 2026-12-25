@@ -32,11 +32,12 @@ public class TestUserCounterSignatureDto {
     private MultipartFile document;
 
     /**
-     * Counter signature için kullanılacak Kamu SM EC384 test sertifikası
-     * (TestKurum17 / TestKurum2 / TestKurum3). PFX
-     * {@code resources/test-certs/} altından yüklenir; private key ile
-     * imza atılır.
+     * İmzayı atacak test mührünün mükellefi (VKN/TCKN). Verilen mühürler
+     * {@code GET /v1/testusercountersign/certificates} ile listelenir.
      */
+    private String serialNumber;
+
+    /** {@link #serialNumber}'ın eski karşılığı; yalnız üç kurumu seçebilir. */
     private TestCompany testCompany;
 
     public MultipartFile getDocument() {
@@ -48,15 +49,25 @@ public class TestUserCounterSignatureDto {
         this.document = document;
     }
 
+    public String getSerialNumber() {
+        return serialNumber;
+    }
+
+    @Schema(description = "İmzayı atacak test mührünün mükellefi (VKN/TCKN). Kullanılabilenler: "
+            + "GET /v1/testusercountersign/certificates",
+            example = "1234567803")
+    public void setSerialNumber(String serialNumber) {
+        this.serialNumber = serialNumber;
+    }
+
     public TestCompany getTestCompany() {
         return testCompany;
     }
 
-    @NotNull
     @Schema(
         enumAsRef = true,
-        description = "Counter signature için kullanılacak Kamu SM EC384 test kurum sertifikası. "
-                + "Sadece test ortamında geçerlidir; production akışlarında kullanılmaz."
+        deprecated = true,
+        description = "Eski istemciler için; yerine 'serialNumber' kullanın."
     )
     public void setTestCompany(TestCompany testCompany) {
         this.testCompany = testCompany;

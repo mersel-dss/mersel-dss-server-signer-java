@@ -1,7 +1,7 @@
 package io.mersel.dss.signer.api.services.signature.xades;
 
+import io.mersel.dss.signer.api.dtos.TestCertificateDto;
 import io.mersel.dss.signer.api.exceptions.SignatureException;
-import io.mersel.dss.signer.api.models.enums.TestCompany;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,21 +32,20 @@ import java.security.GeneralSecurityException;
 import java.security.KeyStore;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.Enumeration;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * {@code /v1/testusercountersign} için Kamu SM test mühürlerinin (PFX)
- * anahtarını yükler. Kamu SM bu mühürleri süreleri doldukça yeni ad ve
- * parolayla yayımlar; bu yüzden uygulamaya dışarıdan verilebilirler. Her test
- * kurumu için sırayla:
+ * {@code /v1/testusercountersign}'ın kullandığı test mühürleri (PFX). Kamu SM
+ * bu mühürleri süreleri doldukça yeni ad ve parolayla yayımlar; bu yüzden
+ * hiçbiri kodda tanımlı değildir, hepsi dışarıdan verilir:
  *
  * <ol>
  *   <li><b>{@code signing.test-certs.sources[n]}</b> — mührün http(s) adresi
@@ -54,13 +53,14 @@ import java.util.regex.Pattern;
  *       mükellefin VKN/TCKN'si ({@code serialnumber}). Env karşılığı
  *       {@code SIGNING_TEST_CERTS_SOURCES_0_URL}, {@code ..._0_PASSWORD},
  *       {@code ..._0_SERIALNUMBER}. Yalnız {@code url} zorunludur.</li>
- *   <li><b>{@code signing.test-certs.directory}</b> dizini: önce adı
- *       {@link TestCompany}'de yazan dosya; o yoksa ya da süresi dolduysa
- *       dizindeki, bu mükellefe ait en geç biten mühür.</li>
+ *   <li><b>{@code signing.test-certs.directory}</b> dizinindeki, adı
+ *       {@code _parola.pfx} ile biten dosyalar. Bir mükellefin birden çok
+ *       mührü varsa en geç biten kullanılır.</li>
  * </ol>
  *
- * <p>Mükellef dosya adından değil, mührün sertifikasından okunur. Parola
- * verilmediyse dosya adının sonundaki {@code _parola.pfx} denenir.</p>
+ * <p>Mühür, mükellefinin serial number'ı ile istenir. Mükellef dosya adından
+ * değil, mührün sertifikasından okunur. Parola verilmediyse dosya adının
+ * sonundaki {@code _parola.pfx} denenir.</p>
  *
  * <p>Adresi verilen mühür bir kez indirilir, dizinin altındaki
  * {@code downloaded/} klasörüne kaydedilir ve oradan okunur; adres değişince
@@ -72,9 +72,9 @@ import java.util.regex.Pattern;
  * durdurmaz, çünkü aynı uygulama üretim imzasını da atar.</p>
  */
 @Component
-public class TestCompanyKeyLoader {
+public class TestCertificateStore {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(TestCompanyKeyLoader.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(TestCertificateStore.class);
 
     private static final String DEFAULT_DIRECTORY = "resources/test-certs";
     private static final String DOWNLOAD_DIRECTORY = "downloaded";
@@ -85,6 +85,8 @@ public class TestCompanyKeyLoader {
 
     private static final Pattern PASSWORD_IN_FILE_NAME = Pattern.compile(
             "_([^_/\\\\]+)\\.(?:pfx|p12)$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PASSWORD_ANYWHERE = Pattern.compile(
+            "_[^_/\\\\\\s]+\\.(pfx|p12)\\b", Pattern.CASE_INSENSITIVE);
 
     private static final int CONNECT_TIMEOUT_MS = 5_000;
     private static final int READ_TIMEOUT_MS = 10_000;
@@ -94,7 +96,7 @@ public class TestCompanyKeyLoader {
     private final Path directory;
     private final List<Source> sources = new ArrayList<>();
 
-    public TestCompanyKeyLoader(
+    public TestCertificateStore(
             @Value("${signing.test-certs.directory:" + DEFAULT_DIRECTORY + "}") String directory,
             Environment environment) {
         this.directory = Paths.get(StringUtils.hasText(directory) ? directory : DEFAULT_DIRECTORY)
@@ -109,24 +111,24 @@ public class TestCompanyKeyLoader {
             }
         }
 
-        LOGGER.info("TestKurum mühürleri: dizin={}, ayardan gelenler={}", this.directory, sources);
+        LOGGER.info("Test mühürleri: dizin={}, ayardan gelenler={}", this.directory, sources);
     }
 
     /**
+     * @param serialNumber Mührün mükellefi (VKN/TCKN)
      * @throws SignatureException mühür yoksa {@code TEST_CERT_NOT_FOUND}, adresinden
      *                            indirilemediyse {@code TEST_CERT_DOWNLOAD_FAILED}, parolası
      *                            ya da mükellefi tutmuyorsa {@code TEST_CERT_INVALID}
      */
-    KeyStore.PrivateKeyEntry load(TestCompany testCompany) {
-        KeyStore.PrivateKeyEntry entry = find(testCompany);
+    KeyStore.PrivateKeyEntry load(String serialNumber) {
+        KeyStore.PrivateKeyEntry entry = find(serialNumber);
         if (isExpired(entry)) {
-            LOGGER.warn("{} test mührünün süresi {} tarihinde doldu.", testCompany, expiryOf(entry));
+            LOGGER.warn("{} test mührünün süresi {} tarihinde doldu.", serialNumber, expiryOf(entry));
         }
         return entry;
     }
 
-    private KeyStore.PrivateKeyEntry find(TestCompany testCompany) {
-        String serialNumber = testCompany.getSerialNumber();
+    private KeyStore.PrivateKeyEntry find(String serialNumber) {
         List<Source> candidates = new ArrayList<>();
         for (Source source : sources) {
             if (serialNumber.equals(source.serialNumber)) {
@@ -153,14 +155,14 @@ public class TestCompanyKeyLoader {
             }
         }
         if (failure == null) {
-            return loadFromDirectory(testCompany);
+            return loadFromDirectory(serialNumber);
         }
 
-        // Açılamayan mührün kimin olduğu bilinmiyor: dizinde geçerli mührü olan kurum
+        // Açılamayan mührün kimin olduğu bilinmiyor: dizinde geçerli mührü olan mükellef
         // etkilenmesin, olmayana asıl neden söylensin.
         KeyStore.PrivateKeyEntry entry;
         try {
-            entry = loadFromDirectory(testCompany);
+            entry = loadFromDirectory(serialNumber);
         } catch (SignatureException e) {
             throw failure;
         }
@@ -170,25 +172,13 @@ public class TestCompanyKeyLoader {
         return entry;
     }
 
-    private KeyStore.PrivateKeyEntry loadFromDirectory(TestCompany testCompany) {
-        Path known = directory.resolve(testCompany.getPfxFileName());
+    private KeyStore.PrivateKeyEntry loadFromDirectory(String serialNumber) {
         KeyStore.PrivateKeyEntry latest = null;
-        if (Files.isRegularFile(known)) {
-            latest = openPfx(readFile(known), testCompany.getPfxPassword(), testCompany.getAlias(), known.toString());
-            if (!isExpired(latest)) {
-                return latest;
-            }
-        }
-
         List<Path> unreadable = new ArrayList<>();
         for (Path file : pfxFilesIn(directory)) {
-            String password = passwordIn(file.getFileName().toString());
             try {
-                KeyStore.PrivateKeyEntry entry = password == null ? null
-                        : openPfx(readFile(file), password, DEFAULT_ALIAS, file.toString());
-                if (entry == null) {
-                    unreadable.add(file.getFileName());
-                } else if (testCompany.getSerialNumber().equals(serialNumberOf(entry))
+                KeyStore.PrivateKeyEntry entry = open(file);
+                if (serialNumber.equals(serialNumberOf(entry))
                         && (latest == null || expiryOf(entry).after(expiryOf(latest)))) {
                     latest = entry;
                 }
@@ -198,25 +188,75 @@ public class TestCompanyKeyLoader {
         }
         if (latest == null) {
             throw new SignatureException("TEST_CERT_NOT_FOUND",
-                    "Test kurum PFX dosyası bulunamadı: " + known + ". Dizinde " + testCompany.getSerialNumber()
-                            + " mükellefinin başka mührü de yok"
-                            + (unreadable.isEmpty() ? "" : " (adındaki parolayla açılamayanlar: " + unreadable + ")")
+                    serialNumber + " mükellefinin test mührü yok. Bakılan dizin: " + directory
+                            + (unreadable.isEmpty() ? "" : " (açılamayanlar: " + unreadable + ")")
                             + ". 'resources/test-certs/README.md' içindeki kurulum adımlarını izleyin.");
         }
         return latest;
     }
 
+    /** Verilen bütün mühürler; açılamayanlar nedeniyle birlikte. Parola yazılmaz. */
+    public List<TestCertificateDto> list() {
+        List<TestCertificateDto> certificates = new ArrayList<>();
+        for (Source source : sources) {
+            certificates.add(describe(source.variable("URL"), source.location(), source.serialNumber,
+                    () -> open(source)));
+        }
+        for (Path file : pfxFilesIn(directory)) {
+            certificates.add(describe("SIGNING_TEST_CERTS_DIRECTORY", file.getFileName().toString(), null,
+                    () -> open(file)));
+        }
+        return certificates;
+    }
+
+    private static TestCertificateDto describe(String source, String location, String serialNumber,
+                                               Supplier<KeyStore.PrivateKeyEntry> opener) {
+        TestCertificateDto certificate = new TestCertificateDto();
+        certificate.setSource(source);
+        certificate.setLocation(maskPassword(location));
+        certificate.setSerialNumber(serialNumber);
+        try {
+            KeyStore.PrivateKeyEntry entry = opener.get();
+            X509Certificate x509 = (X509Certificate) entry.getCertificate();
+            if (serialNumber == null) {
+                certificate.setSerialNumber(serialNumberOf(entry));
+            }
+            certificate.setSubject(x509.getSubjectX500Principal().toString());
+            certificate.setIssuer(x509.getIssuerX500Principal().toString());
+            certificate.setValidFrom(x509.getNotBefore());
+            certificate.setValidTo(x509.getNotAfter());
+            certificate.setUsable(certificate.getSerialNumber() != null && !isExpired(entry));
+        } catch (SignatureException e) {
+            certificate.setErrorCode(e.getErrorCode());
+            certificate.setErrorMessage(maskPassword(e.getMessage()));
+        }
+        return certificate;
+    }
+
+    private static String maskPassword(String text) {
+        return PASSWORD_ANYWHERE.matcher(text).replaceAll("_***.$1");
+    }
+
+    private static KeyStore.PrivateKeyEntry open(Path file) {
+        String password = passwordIn(file.getFileName().toString());
+        if (password == null) {
+            throw invalid("Mührün parolası dosya adında yok. Adın sonuna alt çizgiyle ekleyin ya da dosyayı "
+                    + "SIGNING_TEST_CERTS_SOURCES_{n}_URL ve _PASSWORD ile verin: " + file, null);
+        }
+        return openPfx(readFile(file), password, file.toString());
+    }
+
     private KeyStore.PrivateKeyEntry open(Source source) {
         String password = source.password();
         if (!source.isRemote()) {
-            return checkOwner(source, openPfx(readFile(source.file()), password, DEFAULT_ALIAS, source.toString()));
+            return checkOwner(source, openPfx(readFile(source.file()), password, source.toString()));
         }
 
         Path saved = downloadTarget(source);
         if (Files.isRegularFile(saved)) {
             try {
                 KeyStore.PrivateKeyEntry entry = checkOwner(source,
-                        openPfx(readFile(saved), password, DEFAULT_ALIAS, saved.toString()));
+                        openPfx(readFile(saved), password, saved.toString()));
                 if (!isExpired(entry)) {
                     return entry;
                 }
@@ -227,7 +267,7 @@ public class TestCompanyKeyLoader {
         }
 
         byte[] pfx = download(source);
-        KeyStore.PrivateKeyEntry entry = checkOwner(source, openPfx(pfx, password, DEFAULT_ALIAS, source.toString()));
+        KeyStore.PrivateKeyEntry entry = checkOwner(source, openPfx(pfx, password, source.toString()));
         save(pfx, saved, source);
         return entry;
     }
@@ -241,12 +281,6 @@ public class TestCompanyKeyLoader {
         if (serialNumber != null && source.serialNumber != null && !serialNumber.equals(source.serialNumber)) {
             throw invalid("Mühür " + serialNumber + " mükellefine ait, ayarda " + source.serialNumber
                     + " yazıyor: " + source, null);
-        }
-
-        String owner = source.serialNumber != null ? source.serialNumber : serialNumber;
-        if (Arrays.stream(TestCompany.values()).noneMatch(c -> c.getSerialNumber().equals(owner))) {
-            LOGGER.warn("{} mührü kullanılmayacak, seçilebilen test kurumları: {}",
-                    owner, Arrays.toString(TestCompany.values()));
         }
         return entry;
     }
@@ -281,6 +315,7 @@ public class TestCompanyKeyLoader {
                 file.getFileName().toString().toLowerCase(Locale.ROOT).matches(".*\\.(pfx|p12)")
                         && Files.isRegularFile(file))) {
             stream.forEach(files::add);
+            Collections.sort(files);
         } catch (IOException | DirectoryIteratorException e) {
             LOGGER.warn("Test mührü dizini okunamadı: {} ({})", directory, e.toString());
         }
@@ -370,13 +405,13 @@ public class TestCompanyKeyLoader {
         return content.toByteArray();
     }
 
-    private static KeyStore.PrivateKeyEntry openPfx(byte[] pfx, String password, String preferredAlias, String origin) {
+    private static KeyStore.PrivateKeyEntry openPfx(byte[] pfx, String password, String origin) {
         char[] pin = password.toCharArray();
         try {
             KeyStore keyStore = KeyStore.getInstance("PKCS12");
             keyStore.load(new ByteArrayInputStream(pfx), pin);
             return (KeyStore.PrivateKeyEntry) keyStore.getEntry(
-                    resolveKeyAlias(keyStore, preferredAlias, origin), new KeyStore.PasswordProtection(pin));
+                    resolveKeyAlias(keyStore, DEFAULT_ALIAS, origin), new KeyStore.PasswordProtection(pin));
         } catch (IOException | GeneralSecurityException e) {
             throw invalid("Mühür açılamadı, parola yanlış ya da dosya PFX değil: " + origin, e);
         }
