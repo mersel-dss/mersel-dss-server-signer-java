@@ -7,6 +7,39 @@ ve bu proje [Semantic Versioning](https://semver.org/spec/v2.0.0.html) kullanmak
 
 ## [Unreleased]
 
+### Changed (BREAKING)
+
+Yalnız test ucu `/v1/testusercountersign` etkilenir; üretim imza uçları
+değişmedi.
+
+- **Mühür `serialNumber` ile seçilir, `testCompany` kullanımdan kalkıyor
+  (deprecated).** `testCompany` API şemasında artık zorunlu değildir. Eski
+  istekler şimdilik çalışır, ama yalnız üç mükellefi seçebilir.
+
+  | Eski | Yeni |
+  |---|---|
+  | `testCompany=TestKurum17` | `serialNumber=12345678917` |
+  | `testCompany=TestKurum2` | `serialNumber=1234567802` |
+  | `testCompany=TestKurum3` | `serialNumber=1234567803` |
+
+- **Klasördeki mühür dosya adıyla değil, sertifikasıyla seçilir.** Önceden adı
+  bilinen dosya (örn. `testkurum03_ec384@test.com.tr_540425.pfx`) süresi dolana
+  kadar öncelikliydi. Artık aynı mükellefin en geç biten mührü kullanılır;
+  kullanılmasını istemediğiniz mührü `SIGNING_TEST_CERTS_DIRECTORY` dizininden
+  kaldırın.
+- **Klasörde yalnız açılamayan mührü olan mükellef için hata kodu değişti:**
+  `TEST_CERT_INVALID` yerine `TEST_CERT_NOT_FOUND` döner, açılamayan dosyalar
+  mesajda yazar. İkisi de 400'dür.
+
+### Added
+
+- **`GET /v1/testusercountersign/certificates`** — karşı imza için verilmiş test
+  mühürlerini listeler: mükellef, geçerlilik tarihleri, kullanılabilirlik,
+  geldiği ayar ve açılamayanların nedeni. Parola yazılmaz.
+- **`/v1/testusercountersign` her mükellefin mührünü kullanabilir.** Mühür, yeni
+  `serialNumber` alanıyla (VKN/TCKN) seçilir; mühürler, dosya adları ve
+  parolaları artık kodda tanımlı değildir.
+
 ## [2.2.0] - 2026-12-25
 
 ### Added

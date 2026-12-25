@@ -1,10 +1,13 @@
 package io.mersel.dss.signer.api.controllers;
 
+import io.mersel.dss.signer.api.dtos.TestCertificateDto;
 import io.mersel.dss.signer.api.dtos.TestUserCounterSignatureDto;
 import io.mersel.dss.signer.api.exceptions.SignatureException;
 import io.mersel.dss.signer.api.models.ErrorModel;
 import io.mersel.dss.signer.api.models.SignResponse;
+import io.mersel.dss.signer.api.models.enums.TestCompany;
 import io.mersel.dss.signer.api.services.metrics.SignatureMetrics;
+import io.mersel.dss.signer.api.services.signature.xades.TestCertificateStore;
 import io.mersel.dss.signer.api.services.signature.xades.TestUserCounterSignatureService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -18,13 +21,17 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * <strong>GİB test ortamı</strong> için entegratör tarafından imzalanmış
@@ -48,7 +55,7 @@ import java.util.UUID;
  * bean'ine, ne de ortak {@code SignerNotifier}'a bağlıdır. Standart imza
  * süreçlerinde yapılan herhangi bir değişiklik bu endpoint'i etkilemez ve
  * tersi. Test PFX'lerini
- * {@link io.mersel.dss.signer.api.services.signature.xades.TestCompanyKeyLoader}
+ * {@link io.mersel.dss.signer.api.services.signature.xades.TestCertificateStore}
  * yükler.</p>
  *
  * <h3>Production'da KULLANILMAZ</h3>
@@ -68,14 +75,15 @@ import java.util.UUID;
  * <ol>
  *   <li>Entegratör (DSS imzalayıcı) HrXml zarfını mali mührüyle imzalar
  *       ({@code POST /v1/xadessign} + {@code documentType=HrXml}).</li>
- *   <li>İmzalı XML, bu endpoint'e {@code TestKurum17|2|3} enum'u ile
- *       gönderilir.</li>
+ *   <li>İmzalı XML, test mührünün mükellefi ({@code serialNumber},
+ *       VKN/TCKN) ile bu endpoint'e gönderilir. Kullanılabilen mühürler
+ *       {@code GET /v1/testusercountersign/certificates} ile listelenir.</li>
  *   <li>Dönüş: aynı XML, parent {@code <ds:Signature>} altına
  *       {@code <xades:CounterSignature>} eklenmiş hali.</li>
  *   <li>GİB test ortamına gönderim, bu çıktı üzerinden yapılır.</li>
  * </ol>
  *
- * @see io.mersel.dss.signer.api.models.enums.TestCompany
+ * @see io.mersel.dss.signer.api.services.signature.xades.TestCertificateStore
  * @see TestUserCounterSignatureService
  */
 @RestController
@@ -96,15 +104,30 @@ public class TestUserCounterSignatureController {
             LoggerFactory.getLogger(TestUserCounterSignatureController.class);
 
     private static final String ENDPOINT_PATH = "/v1/testusercountersign";
+    private static final Pattern SERIAL_NUMBER = Pattern.compile("[A-Za-z0-9-]{1,64}");
 
     private final TestUserCounterSignatureService counterSignatureService;
+    private final TestCertificateStore certificates;
     private final SignatureMetrics signatureMetrics;
 
     public TestUserCounterSignatureController(
             TestUserCounterSignatureService counterSignatureService,
+            TestCertificateStore certificates,
             SignatureMetrics signatureMetrics) {
         this.counterSignatureService = counterSignatureService;
+        this.certificates = certificates;
         this.signatureMetrics = signatureMetrics;
+    }
+
+    @Operation(
+            summary = "Karşı imza için verilmiş test mühürlerini listeler",
+            description = "SIGNING_TEST_CERTS_SOURCES_{n}_URL ile ya da SIGNING_TEST_CERTS_DIRECTORY dizininde "
+                    + "verilen her mührün mükellefi, geçerliliği ve kullanılabilirliği. Açılamayan mühürler "
+                    + "nedeniyle birlikte döner. Henüz indirilmemiş mühürler bu istekte indirilir."
+    )
+    @GetMapping(value = ENDPOINT_PATH + "/certificates", produces = MediaType.APPLICATION_JSON_VALUE)
+    public List<TestCertificateDto> listCertificates() {
+        return certificates.list();
     }
 
     @Operation(
@@ -112,8 +135,8 @@ public class TestUserCounterSignatureController {
             description = "GİB TEST ORTAMI içindir; PRODUCTION akışlarında kullanılmaz. "
                     + "İstek, daha önce entegratör mali mührüyle imzalanmış bir XAdES belgesi "
                     + "(tipik olarak HrXml — Kullanıcı Açma/Kapama zarfı) ile birlikte bir "
-                    + "'testCompany' enum değeri gönderir; karşılığında belgedeki ilk "
-                    + "<ds:Signature> altına seçilen TestKurum PFX'iyle (Kamu SM publicly-"
+                    + "test mührünün mükellefini ('serialNumber', VKN/TCKN) gönderir; karşılığında "
+                    + "belgedeki ilk <ds:Signature> altına o mükellefin PFX'iyle (Kamu SM publicly-"
                     + "published EC-P384 test sertifikası) <xades:CounterSignature> eklenmiş "
                     + "XML döner. İmzalama yöntemi mersel-dss-agent-signer-java'daki "
                     + "production-doğrulanmış XadesService.doCounterSignature ile birebir parite: "
@@ -131,7 +154,7 @@ public class TestUserCounterSignatureController {
                             + "Base64 değerini içerir.",
                     content = @Content(schema = @Schema(type = "string", format = "binary"))),
             @ApiResponse(responseCode = "400",
-                    description = "Geçersiz istek: belge eksik, testCompany eksik, "
+                    description = "Geçersiz istek: belge eksik, serialNumber eksik, "
                             + "PFX bulunamadı veya belgede counter-sign edilebilecek "
                             + "XAdES imza yok.",
                     content = @Content(schema = @Schema(implementation = ErrorModel.class))),
@@ -151,24 +174,25 @@ public class TestUserCounterSignatureController {
                     .body(new ErrorModel("INVALID_INPUT",
                             "Counter-sign için 'document' alanı zorunludur"));
         }
-        if (dto.getTestCompany() == null) {
-            LOGGER.warn("TestKurum counter-signature: testCompany eksik");
+        String serialNumber = serialNumberOf(dto);
+        if (serialNumber == null) {
+            LOGGER.warn("TestKurum counter-signature: serialNumber eksik ya da geçersiz");
             return ResponseEntity.badRequest()
                     .body(new ErrorModel("INVALID_INPUT",
-                            "Counter-sign için 'testCompany' alanı zorunludur "
-                                    + "(TestKurum17 / TestKurum2 / TestKurum3)"));
+                            "Counter-sign için 'serialNumber' alanı (test mührünün VKN/TCKN'si) zorunludur. "
+                                    + "Kullanılabilen mühürler: GET " + ENDPOINT_PATH + "/certificates"));
         }
 
         long inputSize = dto.getDocument().getSize();
         SignatureMetrics.Sample sample = signatureMetrics.start(
-                "CounterSignature", "xades", dto.getTestCompany().name());
+                "CounterSignature", "xades", TestCompany.labelOf(serialNumber));
         try {
             // try-with-resources: MultipartFile.getInputStream() Tomcat'in
             // disk-tabanlı temp dosyasına bir FileInputStream açar; XadesController
             // ile aynı handle-leak kontratı.
             SignResponse result;
             try (java.io.InputStream is = dto.getDocument().getInputStream()) {
-                result = counterSignatureService.counterSign(is, dto.getTestCompany());
+                result = counterSignatureService.counterSign(is, serialNumber);
             }
 
             sample.success(inputSize,
@@ -207,5 +231,14 @@ public class TestUserCounterSignatureController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(new ErrorModel("SIGNATURE_FAILED", e.getMessage()));
         }
+    }
+
+    /** @return {@code serialNumber}, verilmediyse eski {@code testCompany}'nin karşılığı; yoksa ya da geçersizse null */
+    private static String serialNumberOf(TestUserCounterSignatureDto dto) {
+        if (!StringUtils.hasText(dto.getSerialNumber())) {
+            return dto.getTestCompany() == null ? null : dto.getTestCompany().getSerialNumber();
+        }
+        String serialNumber = dto.getSerialNumber().trim();
+        return SERIAL_NUMBER.matcher(serialNumber).matches() ? serialNumber : null;
     }
 }

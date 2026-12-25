@@ -45,17 +45,27 @@ kaldırıldı; EC384 sertifikaları 2028-05'e kadar geçerli):
 ## Mühürleri dışarıdan vermek
 
 Bu sertifikaların süresi dolar ve Kamu SM yenilerini farklı ad ve parolayla
-yayımlar. `/v1/testusercountersign`'ın yeni mührü kullanması için yeni sürüm
-beklemek gerekmez; iki yol vardır. İkisinde de mükellef dosya adından değil,
-mührün sertifikasındaki `SERIALNUMBER`'dan (VKN/TCKN) bulunur.
+yayımlar. Bu yüzden `/v1/testusercountersign`'ın kullandığı mühürler kodda
+tanımlı değildir: hangi mükellefin mührünü verirseniz o kullanılabilir. İki yol
+vardır; ikisinde de mükellef dosya adından değil, mührün sertifikasındaki
+`SERIALNUMBER`'dan (VKN/TCKN) bulunur.
+
+İmza isteğinde mühür, mükellefin numarasıyla seçilir:
+
+```bash
+curl -F document=@imzali.xml -F serialNumber=1234567803 \
+     http://localhost:8085/v1/testusercountersign
+```
+
+Eski `testCompany` alanı kullanımdan kalkıyor (deprecated); şimdilik çalışır, ama
+yalnız üç mükellefi seçebilir. Karşılıkları: `TestKurum17` → `12345678917`,
+`TestKurum2` → `1234567802`, `TestKurum3` → `1234567803`.
 
 ### Klasörden
 
 Yeni PFX'i `SIGNING_TEST_CERTS_DIRECTORY` dizinine (varsayılan bu dizin) koyun.
 Dosya adı serbesttir, yalnız parolayla bitmelidir: `yeni-muhur_540425.pfx`.
-
-Önce yukarıdaki tabloda adı yazan dosya kullanılır. O yoksa ya da süresi
-dolduysa dizindeki, aynı mükellefe ait en geç biten mühür seçilir.
+Bir mükellefin birden çok mührü varsa en geç biten kullanılır.
 
 ### Adresten ya da dosya yolundan
 
@@ -74,7 +84,7 @@ SIGNING_TEST_CERTS_SOURCES_1_PASSWORD=540425
 | `SIGNING_TEST_CERTS_SOURCES_{n}_PASSWORD` | dosya adında yoksa | Verilmezse adın sonundaki `_{parola}.pfx` denenir |
 | `SIGNING_TEST_CERTS_SOURCES_{n}_SERIALNUMBER` | hayır | Mükellefin VKN/TCKN'si. Verilmezse sertifikadan okunur; verilirse sertifikadakiyle karşılaştırılır |
 
-- Listedeki mühürler dizindekilerin önüne geçer; listede olmayan kurumlar
+- Listedeki mühürler dizindekilerin önüne geçer; listede olmayan mükellefler
   dizinden okunur.
 - Adresi verilen mühür ilk istekte indirilir, dizinin altındaki `downloaded/`
   klasörüne kaydedilir ve oradan okunur. Adres değişince ya da kayıtlı mührün
@@ -82,9 +92,44 @@ SIGNING_TEST_CERTS_SOURCES_1_PASSWORD=540425
 - İndirilemeyen mühür için uç 502 `TEST_CERT_DOWNLOAD_FAILED`, parolası ya da
   mükellefi tutmayan için 400 `TEST_CERT_INVALID` döner. `SERIALNUMBER`
   verilmişse dizindeki mühür sessizce kullanılmaz; verilmemişse mührün kimin
-  olduğu bilinmediğinden, dizinde geçerli mührü olan kurumlar çalışmaya devam
-  eder.
+  olduğu bilinmediğinden, dizinde geçerli mührü olan mükellefler çalışmaya
+  devam eder.
 - Hatalı bir girdi servisin açılışını durdurmaz.
+
+### Verilen mühürleri görmek
+
+`GET /v1/testusercountersign/certificates`, adresle ve klasörden verilen bütün
+mühürleri döner:
+
+```json
+[
+  {
+    "serialNumber": "1234567803",
+    "usable": true,
+    "subject": "CN=Test Kurum Üç, SERIALNUMBER=1234567803",
+    "issuer": "CN=Mali Mühür Elektronik Sertifika Hizmet Sağlayıcısı - Sürüm 3, ...",
+    "validFrom": "2025-05-15T08:20:41Z",
+    "validTo": "2028-05-14T08:20:41Z",
+    "source": "SIGNING_TEST_CERTS_SOURCES_0_URL",
+    "location": "https://ornek.com/testkurum03_***.pfx"
+  },
+  {
+    "serialNumber": "1234567802",
+    "usable": false,
+    "source": "SIGNING_TEST_CERTS_SOURCES_1_URL",
+    "location": "https://ornek.com/yok_***.pfx",
+    "errorCode": "TEST_CERT_DOWNLOAD_FAILED",
+    "errorMessage": "Test kurum PFX dosyası indirilemedi: ... (HTTP 404)"
+  }
+]
+```
+
+- `serialNumber` mükellefin VKN/TCKN'sidir, sertifikanın seri numarası değildir.
+- `usable`, mührün açıldığını ve süresinin dolmadığını söyler. İptal ya da
+  askıda olup olmadığına bakılmaz.
+- Parolalar ve adresteki sorgu dizesi yanıta yazılmaz.
+- Henüz indirilmemiş mühürler bu istekte indirilir.
+- `TEST_ENDPOINTS_ENABLED=false` iken bu uç da kapalıdır.
 
 ## Negatif (Status.REVOKED / EXPIRED / SUSPENDED) — mevcut envanter (✓)
 
