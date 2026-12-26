@@ -7,6 +7,13 @@ ve bu proje [Semantic Versioning](https://semver.org/spec/v2.0.0.html) kullanmak
 
 ## [Unreleased]
 
+### Fixed
+
+- **Windows servisinin günlük dosyası artık sınırsız büyümez.** Şablondaki
+  `<logmode>append</logmode>` satırı, 10 MB'ta bölme ayarını devre dışı
+  bırakıyordu. Kurulu servislerde satırı `mersel-dss-signer.xml` dosyasından
+  sil ve servisi yeniden başlat.
+
 ## [3.0.1] - 2026-12-26
 
 ### Fixed
