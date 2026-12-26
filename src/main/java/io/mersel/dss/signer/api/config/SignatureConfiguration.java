@@ -13,6 +13,7 @@ import io.mersel.dss.signer.api.models.SigningMaterial;
 import io.mersel.dss.signer.api.models.configurations.SignatureServiceConfiguration;
 import io.mersel.dss.signer.api.services.SigningMaterialFactory;
 import io.mersel.dss.signer.api.services.certificate.CertificateChainProvider;
+import io.mersel.dss.signer.api.services.certificate.IssuerCertificateDataLoader;
 import io.mersel.dss.signer.api.services.certificate.LocalCertificateChainProvider;
 import io.mersel.dss.signer.api.services.certificate.OnlineCertificateChainProvider;
 import io.mersel.dss.signer.api.services.keystore.KeyStoreProvider;
@@ -379,7 +380,7 @@ public class SignatureConfiguration {
         verifier.setOcspSource(ocspSource);
 
         // Zincir oluşturma için AIA kaynağını yapılandır
-        DefaultAIASource aiaSource = new DefaultAIASource();
+        DefaultAIASource aiaSource = new DefaultAIASource(new IssuerCertificateDataLoader());
         verifier.setAIASource(aiaSource);
 
         // CRL kaynağını yapılandır

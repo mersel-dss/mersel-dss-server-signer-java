@@ -7,6 +7,14 @@ ve bu proje [Semantic Versioning](https://semver.org/spec/v2.0.0.html) kullanmak
 
 ## [Unreleased]
 
+### Fixed
+
+- **Sertifika deposu yanıt vermezse imza isteği ve servisin açılışı artık
+  takılmaz.** Üst (issuer) sertifika AIA adresinden indirilirken süre sınırı
+  yoktu: depo (örn. `depo.kamusm.gov.tr`) bağlantıyı kabul edip yanıt vermezse
+  istek dakikalarca bekliyordu. Bağlantı 5, yanıt 10 saniyeyle sınırlandı; süre
+  dolunca akış, deponun erişilemez olduğu durumdaki gibi sürer.
+
 ## [3.0.0] - 2026-12-25
 
 ### Changed (BREAKING)

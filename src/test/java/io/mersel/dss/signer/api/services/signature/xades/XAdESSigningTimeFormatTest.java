@@ -82,6 +82,8 @@ class XAdESSigningTimeFormatTest {
 
     private XAdESSignatureService buildService() {
         CommonCertificateVerifier verifier = new CommonCertificateVerifier();
+        // Testler ağa çıkmamalı: issuer indirmesi depo yanıt vermezse koşuyu dakikalarca bekletir.
+        verifier.setAIASource(null);
         verifier.setAlertOnMissingRevocationData(new SilentOnStatusAlert());
         verifier.setAlertOnNoRevocationAfterBestSignatureTime(new SilentOnStatusAlert());
         verifier.setAlertOnRevokedCertificate(new SilentOnStatusAlert());
