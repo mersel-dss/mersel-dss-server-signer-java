@@ -7,6 +7,8 @@ ve bu proje [Semantic Versioning](https://semver.org/spec/v2.0.0.html) kullanmak
 
 ## [Unreleased]
 
+## [3.0.2] - 2026-12-26
+
 ### Fixed
 
 - **Windows servisinin günlük dosyası artık sınırsız büyümez.** Şablondaki
