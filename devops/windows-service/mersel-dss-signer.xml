@@ -77,14 +77,15 @@
     <!-- END_ENV_INJECTION -->
 
     <!-- ───────────────────── log ──────────────────────────
-         WinSW stdout/stderr'i %BASE%\logs altına size-based rotate eder.
+         WinSW stdout/stderr'i bu klasöre yazar, 10 MB'ta böler ve son 8
+         parçayı tutar. <logmode> EKLEME: WinSW onu görünce buradaki mode'a
+         bakmaz, dosya sınırsız büyür.
          Spring Boot kendi log dosyasını ayrıca logback-spring.xml ile yazar
          (LOG_PATH env'i üstte verildi). ─────────────────────────────────── -->
     <log mode="roll-by-size">
         <sizeThreshold>10240</sizeThreshold> <!-- KB → 10 MB -->
         <keepFiles>8</keepFiles>
     </log>
-    <logmode>append</logmode>
 
     <!-- ───────────────────── davranış ─────────────────────
          SC_ACTION_RESTART üç başarısız kalkıştan sonra. Restart-on-failure
